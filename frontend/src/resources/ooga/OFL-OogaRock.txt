@@ -1,3 +1,6 @@
+Ooga Rock is a Modified Version of Rubik Moonrocks: most of its pits are removed and the rest shrunk, keeping the
+letters' counters. It is released under the same SIL Open Font License, Version 1.1.
+
 Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

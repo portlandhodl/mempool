@@ -5,7 +5,7 @@
  *
  * The island's native look (src/native.css there): a near-black night, nailed wooden planks for frames and the
  * banner, dark stone slabs for every panel, an amber primary with cream lettering. Big titles are cut from pitted
- * rock (Rubik Moonrocks), smaller ones in a chunky caveman letter (Titan One). The fee colours of the blocks are left
+ * rock (Ooga Rock, Rubik Moonrocks with fewer pits), smaller ones in a chunky caveman letter (Titan One). The fee colours of the blocks are left
  * as they are: they carry data.
  */
 
@@ -33,7 +33,7 @@ $danger: #e5533d;
 $banana: #ffd84a;
 
 /* Pitted rock for the logo and page titles, a chunky letter for the titles of sections and cards */
-$rock: "Rubik Moonrocks", "Titan One", system-ui, sans-serif;
+$rock: "Ooga Rock", "Titan One", system-ui, sans-serif;
 $chunky: "Titan One", system-ui, sans-serif;
 
 /* Theme */
@@ -53,9 +53,10 @@ $link-color: $accent-text;
 $link-hover-color: $accent-hover;
 
 @font-face {
-  font-family: "Rubik Moonrocks";
-  /* Copyright 2020 The Rubik Filtered Project Authors, SIL Open Font License 1.1: resources/ooga/OFL-RubikMoonrocks.txt */
-  src: url("/resources/ooga/rubik-moonrocks.woff2") format("woff2");
+  font-family: "Ooga Rock";
+  /* Rubik Moonrocks with most of its pits filled. Copyright 2020 The Rubik Filtered Project Authors,
+     SIL Open Font License 1.1: resources/ooga/OFL-OogaRock.txt */
+  src: url("/resources/ooga/ooga-rock.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
