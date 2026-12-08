@@ -4,6 +4,9 @@ import { defaultMempoolFeeColors, contrastMempoolFeeColors } from '@app/app.cons
 import { StorageService } from '@app/services/storage.service';
 import { StateService } from '@app/services/state.service';
 
+const DEFAULT_THEME = 'ooga';
+const THEME_PREFERENCE_KEY = 'ooga-theme-preference';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -18,11 +21,13 @@ export class ThemeService {
     private storageService: StorageService,
     private stateService: StateService,
   ) {
-    let theme = this.stateService.env.customize?.theme || this.storageService.getValue('theme-preference') || 'default';
+    // This instance is themed after Ooga Booga Land: "ooga" is the default theme. The preference has its own key, so a
+    // "default" saved automatically before the theme existed does not hide it.
+    let theme = this.stateService.env.customize?.theme || this.storageService.getValue(THEME_PREFERENCE_KEY) || DEFAULT_THEME;
     // theme preference must be a valid known public theme
-    if (!this.stateService.env.customize?.theme && !['default', 'contrast', 'softsimon'].includes(theme)) {
-      theme = 'default';
-      this.storageService.setValue('theme-preference', 'default');
+    if (!this.stateService.env.customize?.theme && !['ooga', 'default', 'contrast', 'softsimon'].includes(theme)) {
+      theme = DEFAULT_THEME;
+      this.storageService.setValue(THEME_PREFERENCE_KEY, DEFAULT_THEME);
     }
     this.themeState$ = new BehaviorSubject({ theme, loading: false });
     this.apply(theme);
@@ -40,7 +45,7 @@ export class ThemeService {
         this.style = null;
       }
       if (!this.stateService.env.customize?.theme) {
-        this.storageService.setValue('theme-preference', theme);
+        this.storageService.setValue(THEME_PREFERENCE_KEY, theme);
       }
       this.mempoolFeeColors = defaultMempoolFeeColors;
       this.themeState$.next({ theme, loading: false });
@@ -71,7 +76,7 @@ export class ThemeService {
       this.style.href = this.getThemeFile(theme);
 
       if (!this.stateService.env.customize?.theme) {
-        this.storageService.setValue('theme-preference', theme);
+        this.storageService.setValue(THEME_PREFERENCE_KEY, theme);
       }
     } catch (err) {
       console.log('failed to apply theme stylesheet: ', err);

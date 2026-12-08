@@ -1,0 +1,449 @@
+@use "sass:color";
+
+/*
+ * Ooga Booga Land: the explorer dressed like the island (https://github.com/OogaBoogaX/oogaboogaland).
+ *
+ * The island's native look (src/native.css there): a near-black night, nailed wooden planks for frames and the
+ * banner, dark stone slabs for every panel, an amber primary with cream lettering, and titles carved in Uncial
+ * Antiqua. The fee colours of the blocks are left as they are: they carry data.
+ */
+
+/* Island tokens */
+$night: #0a0a0b;
+$fg: #ededea;
+$muted: #a6a6a2;
+$paper: #f3efe4;
+$accent: #d8892b;
+$accent-light: #e2a04a;
+$accent-hover: #f0b05a;
+$accent-text: #ffd9a0;
+$wood: #8a6236;
+$wood-dk: #5c4425;
+$plank: #a9773f;
+$wood-edge: #4a3319;
+$nail: #3a2a18;
+$stone: #3a3734;
+$stone-dk: #2d2b28;
+$stone-lt: #45413d;
+$slab: #161412;
+$ink: #2a1a0c;
+$ok: #22c55e;
+$danger: #e5533d;
+$banana: #ffd84a;
+
+$carved: "Uncial Antiqua", Georgia, serif;
+
+/* Theme */
+$bg: $slab;
+$active-bg: $night;
+$hover-bg: $stone-dk;
+$nav-bg: $wood-dk;
+$title-fg: $accent-text;
+
+$primary: $accent;
+$secondary: $stone-dk;
+$tertiary: $plank;
+$success: $ok;
+$info: $accent-text;
+
+$link-color: $accent-text;
+$link-hover-color: $accent-hover;
+
+@font-face {
+  font-family: "Uncial Antiqua";
+  /* Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI), SIL Open Font License 1.1: resources/ooga/OFL.txt */
+  src: url("/resources/ooga/uncial-antiqua.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #{$bg};
+  --active-bg: #{$active-bg};
+  --hover-bg: #{$hover-bg};
+  --fg: #{$fg};
+  --nav-bg: #{$nav-bg};
+  --title-fg: #{$title-fg};
+
+  --primary: #{$primary};
+  --secondary: #{$secondary};
+  --tertiary: #{$tertiary};
+  --success: #{$success};
+  --info: #{$info};
+  --link-color: #{$link-color};
+  --link-hover-color: #{$link-hover-color};
+  --icon: #{$paper};
+  --skeleton-bg: #{$stone-dk};
+  --skeleton-bg-light: #{$stone-lt};
+
+  --box-bg: #{$slab};
+  --stat-box-bg: #1d1a17;
+  --alert-bg: #{$wood-dk};
+  --navbar-bg: #{$stone-dk};
+  --transparent-fg: rgba(237, 237, 234, 0.73);
+  --fade-out-box-bg-start: rgba(22, 20, 18, 0);
+  --fade-out-box-bg-end: rgba(22, 20, 18, 1);
+  --opacity: 0.6;
+
+  --testnet: #{$stone-lt};
+  --signet: #{$wood};
+  --regtest: #{$stone};
+  --liquid: #2f5d3a;
+  --liquidtestnet: #{$stone};
+
+  --mainnet-alt: #{$accent};
+  --testnet-alt: #{$stone-dk};
+  --signet-alt: #{$wood-dk};
+  --regtest-alt: #{$stone-dk};
+  --liquidtestnet-alt: #{$stone-dk};
+
+  --taproot: #{$banana};
+  --taproot-light: #{$accent-light};
+  --taproot-dark: #{$wood};
+
+  --green: #7ee29a;
+  --red: #{$danger};
+  --yellow: #{$banana};
+  --grey: #77706a;
+  --tooltip-grey: #bdb8b0;
+  --orange: #{$accent};
+
+  --search-button: #{$accent};
+  --search-button-border: #{$wood-edge};
+  --search-button-focus: #{$accent-light};
+  --search-button-shadow: rgba(216, 137, 43, 0.5);
+
+  /* The island's own tokens, for the rules below */
+  --ooga-planks:
+    radial-gradient(circle at 9px 9px, #{$nail} 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #{$nail} 2.5px, transparent 3px),
+    radial-gradient(circle at 9px calc(100% - 9px), #{$nail} 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #{$nail} 2.5px, transparent 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(180deg, #{$plank} 0 34px, #{$wood-edge} 34px 36px, #{$wood} 36px 70px, #{$wood-edge} 70px 72px);
+  --ooga-tablet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 2px 0 rgba(0, 0, 0, 0.4);
+  --ooga-slab-radius: 9px 7px 10px 8px;
+}
+
+body {
+  color: $fg;
+  background-color: $night;
+}
+
+::selection {
+  background: rgba(216, 137, 43, 0.45);
+  color: #fff;
+}
+
+/* Carved titles: page titles and the dashboard's card titles, cream on the dark with the island's hard shadow */
+h1, h2, h3,
+.card-title,
+.main-title,
+.title-block h1,
+.title-block h2 {
+  font-family: $carved !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.03em;
+  color: $paper;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.75);
+}
+
+h5.card-title,
+.card-title {
+  color: $accent-text !important;
+}
+
+/* The banner: a frame of nailed planks, as the island's panels have */
+.sticky-header {
+  background-color: $night !important;
+}
+
+.sticky-header .navbar {
+  background: var(--ooga-planks) !important;
+  background-color: $wood !important;
+  border-bottom: 3px solid $wood-edge;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.sticky-header .navbar .nav-link,
+.sticky-header .navbar fa-icon,
+.sticky-header .navbar .svg-wrapper {
+  color: $paper !important;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+
+.sticky-header li.nav-item.active {
+  background-color: rgba(42, 26, 12, 0.55) !important;
+  border-radius: 6px;
+  box-shadow: inset 0 -3px 0 $accent;
+}
+
+.sticky-header li.nav-item:hover {
+  background-color: rgba(42, 26, 12, 0.3);
+  border-radius: 6px;
+}
+
+/* The logo: the island's banana and name, in place of the mempool logo */
+.ooga-wordmark {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.navbar-brand app-svg-images.mempool-logo,
+footer .main-logo app-svg-images {
+  display: none !important;
+}
+
+.ooga-banana {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.55));
+}
+
+.ooga-name {
+  font-family: $carved;
+  font-size: 30px;
+  color: $paper;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.75), 0 0 16px rgba(0, 0, 0, 0.5);
+}
+
+.ooga-name-rest {
+  color: $accent-text;
+}
+
+@media (max-width: 767.98px) {
+  .ooga-banana {
+    width: 26px;
+    height: 26px;
+  }
+  .ooga-name {
+    font-size: 23px;
+  }
+}
+
+footer .main-logo .ooga-wordmark {
+  margin: 0 auto;
+}
+
+/* Caveman words where the theme has them */
+.ooga-tagline {
+  display: inline !important;
+  font-family: $carved;
+  color: $accent-text;
+  letter-spacing: 0.03em;
+}
+
+.default-tagline {
+  display: none !important;
+}
+
+/* Panels: stone slabs */
+.box,
+.card,
+.stat-box,
+.dropdown-menu,
+.modal-content,
+.popover,
+.tooltip-inner {
+  background-color: $slab !important;
+  border: 2px solid $stone-dk !important;
+  border-radius: var(--ooga-slab-radius) !important;
+  box-shadow: var(--ooga-tablet-shadow);
+}
+
+.card .card-body .box,
+.box .box {
+  box-shadow: none;
+}
+
+.tooltip-inner {
+  color: $paper;
+}
+
+hr {
+  border-top-color: rgba(243, 239, 228, 0.12) !important;
+}
+
+/* Footer: the island's ground, a darker stone */
+footer {
+  background-color: #11100e !important;
+  border-top: 3px solid $wood-edge;
+}
+
+footer a {
+  color: rgba(243, 239, 228, 0.55) !important;
+}
+
+footer a:hover {
+  color: $accent-text !important;
+}
+
+/* Buttons: the island's amber primary, with its nail-coloured underside */
+.btn-primary,
+.btn-purple,
+.btn-success,
+.page-item.active .page-link {
+  color: $ink !important;
+  background: linear-gradient($accent-light, $accent) !important;
+  border: 2px solid $wood-edge !important;
+  box-shadow: 0 3px 0 $nail;
+  text-shadow: none;
+}
+
+.btn-primary:hover,
+.btn-purple:hover,
+.btn-success:hover,
+.btn-primary:focus,
+.btn-purple:focus,
+.btn-success:focus {
+  color: $ink !important;
+  background: linear-gradient($accent-hover, $accent-light) !important;
+  box-shadow: 0 3px 0 $nail, 0 0 0 2px $accent-text !important;
+}
+
+.btn-primary:active,
+.btn-purple:active,
+.btn-success:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 $nail !important;
+}
+
+.btn-secondary,
+.btn-outline-primary,
+.page-link {
+  color: $paper !important;
+  background-color: $stone-dk !important;
+  border-color: $stone-lt !important;
+}
+
+.btn-secondary:hover,
+.btn-outline-primary:hover,
+.page-link:hover {
+  background-color: $stone-lt !important;
+  color: #fff !important;
+}
+
+/* Badges: chips of amber, stone, moss and clay */
+.badge-primary {
+  color: $ink;
+  background-color: $accent;
+}
+
+.badge-secondary {
+  color: $paper;
+  background-color: $stone-lt;
+}
+
+.badge-success {
+  color: #0d2414;
+  background-color: #7ee29a;
+}
+
+.badge-warning {
+  color: $ink;
+  background-color: $banana;
+}
+
+.badge-danger {
+  color: #fff;
+  background-color: $danger;
+}
+
+.badge-info {
+  color: $ink;
+  background-color: $accent-text;
+}
+
+/* Fields: dark slabs with an amber ring when in use */
+.form-control,
+.custom-select,
+.input-group-text {
+  color: $paper !important;
+  background-color: $slab !important;
+  border: 2px solid $stone-dk !important;
+  border-radius: 6px;
+}
+
+.form-control:focus,
+.custom-select:focus {
+  border-color: $accent !important;
+  box-shadow: 0 0 0 2px rgba(216, 137, 43, 0.35) !important;
+}
+
+.form-control::placeholder {
+  color: rgba(243, 239, 228, 0.45);
+}
+
+/* Tabs and pills */
+.nav-tabs .nav-link.active,
+.nav-pills .nav-link.active {
+  color: $ink !important;
+  background-color: $accent !important;
+  border-color: $wood-edge !important;
+}
+
+.nav-tabs .nav-link,
+.nav-pills .nav-link {
+  color: $paper;
+}
+
+/* Tables */
+.table {
+  color: $fg;
+}
+
+.table-striped tbody tr:nth-of-type(odd),
+.dual-col-striped tbody tr:nth-of-type(odd) {
+  background-color: rgba(243, 239, 228, 0.03);
+}
+
+.table-borderless td:first-child {
+  color: $muted;
+}
+
+/* Alerts: a plank sign */
+.alert-mempool {
+  color: $paper !important;
+  background: linear-gradient(rgba(92, 68, 37, 0.92), rgba(74, 51, 25, 0.92)) !important;
+  border: 2px solid $wood-edge !important;
+  border-radius: 8px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* The chain: block cubes cut from stone, their faces still coloured by fees */
+.bitcoin-block::after,
+.mempool-block::after {
+  background-color: $stone-lt !important;
+}
+
+.bitcoin-block::before,
+.mempool-block::before {
+  background-color: $stone-dk !important;
+}
+
+.bitcoin-block .block-body,
+.mempool-block .block-body {
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+
+.time-ltr .blockchain-wrapper,
+.blockchain-wrapper {
+  scrollbar-color: rgba(243, 239, 228, 0.2) transparent;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-color: rgba(243, 239, 228, 0.2) transparent;
+}
+
+/* Skeleton loaders: stone */
+.skeleton-loader {
+  background: linear-gradient(90deg, $stone-dk 8%, $stone-lt 18%, $stone-dk 33%) !important;
+  background-size: 200% 100% !important;
+}

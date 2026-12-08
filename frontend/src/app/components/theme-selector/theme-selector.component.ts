@@ -12,7 +12,7 @@ import { Subscription } from 'rxjs';
 })
 export class ThemeSelectorComponent implements OnInit, OnDestroy {
   themeForm: UntypedFormGroup;
-  themes = ['default', 'contrast', 'softsimon', 'bukele'];
+  themes = ['ooga', 'default', 'contrast', 'softsimon', 'bukele'];
   themeStateSubscription: Subscription;
 
   constructor(

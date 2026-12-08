@@ -1451,3 +1451,9 @@ a {
 button {
   touch-action: manipulation;
 }
+
+/* The Ooga Booga Land wordmark and caveman taglines show only with the "ooga" theme (theme-ooga.scss) */
+.ooga-wordmark,
+.ooga-tagline {
+  display: none;
+}
