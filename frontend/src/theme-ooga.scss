@@ -4,8 +4,9 @@
  * Ooga Booga Land: the explorer dressed like the island (https://github.com/OogaBoogaX/oogaboogaland).
  *
  * The island's native look (src/native.css there): a near-black night, nailed wooden planks for frames and the
- * banner, dark stone slabs for every panel, an amber primary with cream lettering, and titles carved in Uncial
- * Antiqua. The fee colours of the blocks are left as they are: they carry data.
+ * banner, dark stone slabs for every panel, an amber primary with cream lettering. Big titles are cut from pitted
+ * rock (Rubik Moonrocks), smaller ones in a chunky caveman letter (Titan One). The fee colours of the blocks are left
+ * as they are: they carry data.
  */
 
 /* Island tokens */
@@ -31,7 +32,9 @@ $ok: #22c55e;
 $danger: #e5533d;
 $banana: #ffd84a;
 
-$carved: "Uncial Antiqua", Georgia, serif;
+/* Pitted rock for the logo and page titles, a chunky letter for the titles of sections and cards */
+$rock: "Rubik Moonrocks", "Titan One", system-ui, sans-serif;
+$chunky: "Titan One", system-ui, sans-serif;
 
 /* Theme */
 $bg: $slab;
@@ -50,9 +53,18 @@ $link-color: $accent-text;
 $link-hover-color: $accent-hover;
 
 @font-face {
-  font-family: "Uncial Antiqua";
-  /* Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI), SIL Open Font License 1.1: resources/ooga/OFL.txt */
-  src: url("/resources/ooga/uncial-antiqua.ttf") format("truetype");
+  font-family: "Rubik Moonrocks";
+  /* Copyright 2020 The Rubik Filtered Project Authors, SIL Open Font License 1.1: resources/ooga/OFL-RubikMoonrocks.txt */
+  src: url("/resources/ooga/rubik-moonrocks.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Titan One";
+  /* Copyright (c) 2011, Rodrigo Fuenzalida, SIL Open Font License 1.1: resources/ooga/OFL-TitanOne.txt */
+  src: url("/resources/ooga/titan-one.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -136,15 +148,24 @@ body {
   color: #fff;
 }
 
-/* Carved titles: page titles and the dashboard's card titles, cream on the dark with the island's hard shadow */
-h1, h2, h3,
+/* Titles, cream on the dark with the island's hard shadow: page titles in rock, the rest in the chunky letter.
+   Both faces have one weight, so nothing is synthesised bold. */
+h1,
+.title-block h1 {
+  font-family: $rock !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.02em;
+  color: $paper;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.75);
+}
+
+h2, h3,
 .card-title,
 .main-title,
-.title-block h1,
 .title-block h2 {
-  font-family: $carved !important;
+  font-family: $chunky !important;
   font-weight: 400 !important;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
   color: $paper;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.75);
 }
@@ -206,8 +227,8 @@ footer .main-logo app-svg-images {
 }
 
 .ooga-name {
-  font-family: $carved;
-  font-size: 30px;
+  font-family: $rock;
+  font-size: 32px;
   color: $paper;
   letter-spacing: 0.04em;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.75), 0 0 16px rgba(0, 0, 0, 0.5);
@@ -234,7 +255,7 @@ footer .main-logo .ooga-wordmark {
 /* Caveman words where the theme has them */
 .ooga-tagline {
   display: inline !important;
-  font-family: $carved;
+  font-family: $chunky;
   color: $accent-text;
   letter-spacing: 0.03em;
 }

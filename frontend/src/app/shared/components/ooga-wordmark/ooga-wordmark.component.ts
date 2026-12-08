@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, Input } from '@angular/core';
 
 /**
- * The Ooga Booga Land wordmark: the island's nine-pixel banana and the name in Uncial Antiqua.
+ * The Oogapool wordmark: Ooga Booga Land's nine-pixel banana and the name cut from rock.
  * It is hidden unless the "ooga" theme is applied (see theme-ooga.scss), which hides the mempool logo in its place.
  */
 @Component({
@@ -9,7 +9,7 @@ import { Component, ChangeDetectionStrategy, Input } from '@angular/core';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="ooga-wordmark" [class.small]="small" role="img" aria-label="Ooga Mempool">
+    <span class="ooga-wordmark" [class.small]="small" role="img" aria-label="Oogapool">
       <svg class="ooga-banana" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">
         <g fill="#211b14">
           <rect x="0" y="0" width="1" height="5"/><rect x="2" y="0" width="1" height="2"/><rect x="3" y="2" width="1" height="2"/>
@@ -23,7 +23,7 @@ import { Component, ChangeDetectionStrategy, Input } from '@angular/core';
         </g>
         <g fill="#789a3b"><rect x="1" y="0" width="1" height="2"/></g>
       </svg>
-      <span class="ooga-name">Ooga <span class="ooga-name-rest">Mempool</span></span>
+      <span class="ooga-name">Ooga<span class="ooga-name-rest">pool</span></span>
     </span>
   `,
 })
