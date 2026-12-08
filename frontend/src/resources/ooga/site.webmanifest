@@ -1,0 +1,13 @@
+{
+  "name": "Oogapool",
+  "short_name": "Oogapool",
+  "description": "Me watch rock chain. A post-quantum signet explorer: P2MR, SHRINCS and P-521.",
+  "icons": [
+    { "src": "/resources/ooga/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/resources/ooga/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "start_url": "/",
+  "theme_color": "#0a0a0b",
+  "background_color": "#0a0a0b",
+  "display": "standalone"
+}

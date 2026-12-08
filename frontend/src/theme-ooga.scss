@@ -197,7 +197,6 @@ h5.card-title,
 .sticky-header li.nav-item.active {
   background-color: rgba(42, 26, 12, 0.55) !important;
   border-radius: 6px;
-  box-shadow: inset 0 -3px 0 $accent;
 }
 
 .sticky-header li.nav-item:hover {
@@ -467,4 +466,13 @@ footer a:hover {
 .skeleton-loader {
   background: linear-gradient(90deg, $stone-dk 8%, $stone-lt 18%, $stone-dk 33%) !important;
   background-size: 200% 100% !important;
+}
+
+/* The test network notice: a clay-red sign with a wooden edge */
+app-testnet-alert .alert-danger {
+  color: $paper !important;
+  background-color: #8e2c22 !important;
+  border: 2px solid $wood-edge !important;
+  border-radius: 8px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
 }
