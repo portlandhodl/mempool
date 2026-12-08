@@ -1,12 +1,3 @@
-@if (isP2mr) {
-  <span class="badge badge-success mr-1" ngbTooltip="This transaction uses Pay-to-Merkle-Root (BIP 360) outputs" placement="bottom">P2MR</span>
-}
-@if (p2mrPqc) {
-  <span class="badge badge-success mr-1" ngbTooltip="An input is spent through the PQC leaf version, with SHRINCS post-quantum signatures" placement="bottom">PQC</span>
-}
-@if (p2mrEcc) {
-  <span class="badge badge-warning mr-1" ngbTooltip="An input is spent through the ECC leaf version, with P-521 signatures. This leaf version is disabled once the Tripwire is tripped" placement="bottom">ECC</span>
-}
 <ng-template [ngIf]="segwitEnabled">
 <span *ngIf="segwitGains.realizedSegwitGains && !segwitGains.potentialSegwitGains; else segwitTwo" class="badge badge-success mr-1" i18n-ngbTooltip="ngbTooltip about segwit gains" ngbTooltip="This transaction saved {{ segwitGains.realizedSegwitGains * 100 | number:  '1.0-0' }}% on fees by using native SegWit" placement="bottom" i18n="tx-features.tag.segwit|SegWit">SegWit</span>
 <ng-template #segwitTwo>
@@ -33,6 +24,15 @@
 </ng-template>
 </ng-template>
 
+@if (isP2mr) {
+  <span class="badge badge-success mr-1" i18n-ngbTooltip="tx-features.tag.p2mr-tooltip" ngbTooltip="This transaction uses Pay-to-Merkle-Root (BIP 360) outputs" placement="bottom">P2MR</span>
+}
+@if (p2mrPqc) {
+  <span class="badge badge-success mr-1" ngbTooltip="An input is spent through the PQC leaf version, with SHRINCS post-quantum signatures" placement="bottom">PQC</span>
+}
+@if (p2mrEcc) {
+  <span class="badge badge-warning mr-1" ngbTooltip="An input is spent through the ECC leaf version, with P-521 signatures. This leaf version is disabled once the Tripwire is tripped" placement="bottom">ECC</span>
+}
 <ng-template [ngIf]="rbfEnabled">
 <span *ngIf="isRbfTransaction; else rbfDisabled" class="badge badge-success" i18n-ngbTooltip="RBF tooltip" ngbTooltip="This transaction supports Replace-By-Fee (RBF) allowing fee bumping" placement="bottom" i18n="tx-features.tag.rbf|RBF">RBF</span>
 <ng-template #rbfDisabled><span class="badge badge-danger mr-1" i18n-ngbTooltip="RBF disabled tooltip" ngbTooltip="This transaction does NOT support Replace-By-Fee (RBF) and cannot be fee bumped using this method" placement="bottom"><del i18n="tx-features.tag.rbf|RBF">RBF</del></span></ng-template>

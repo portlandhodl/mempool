@@ -16,7 +16,7 @@ import { Inscription } from '@app/shared/ord/inscription.utils';
 import { Etching, Runestone } from '@app/shared/ord/rune.utils';
 import { ADDRESS_SIMILARITY_THRESHOLD, AddressMatch, AddressSimilarity, AddressType, AddressTypeInfo, checkedCompareAddressStrings, detectAddressType } from '@app/shared/address-utils';
 import { processInputSignatures, Sighash, SigInfo, SighashLabels, parseTaproot } from '@app/shared/transaction.utils';
-import { parseP2mr, decodeP2mrSpend, p2mrLeafLabel, p2mrKeyLabel, describeP2mrSignature } from '@app/shared/p2mr.utils';
+import { parseP2mr, decodeP2mrSpend, p2mrLeafLabel, p2mrKeyLabel, p2mrSignatureScheme, p2mrSighashName } from '@app/shared/p2mr.utils';
 import { ActivatedRoute } from '@angular/router';
 import { SighashFlag } from '@app/shared/transaction.utils';
 
@@ -79,7 +79,8 @@ export class TransactionsListComponent implements OnInit, OnChanges, OnDestroy {
   sighashLabels = SighashLabels;
   p2mrLeafLabel = p2mrLeafLabel;
   p2mrKeyLabel = p2mrKeyLabel;
-  describeP2mrSignature = describeP2mrSignature;
+  p2mrSignatureScheme = p2mrSignatureScheme;
+  p2mrSighashName = p2mrSighashName;
 
   signaturesPreference: SignaturesMode = null;
   signaturesOverride: SignaturesMode = null;

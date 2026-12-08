@@ -246,7 +246,7 @@
                       @if (vin.taprootInfo?.scriptPath && showTaprootControlBlock[vindex]) {
                         <tr>
                           @if (vin.taprootInfo?.p2mr) {
-                            <td>P2MR control block</td>
+                            <td i18n="transactions-list.p2mr-control-block">P2MR control block</td>
                           } @else {
                             <td i18n="transactions-list.p2tr-control-block">P2TR control block</td>
                           }
@@ -270,7 +270,7 @@
                           </td>
                         } @else {
                           @if (vin.prevout?.scriptpubkey_type === 'v2_p2mr') {
-                            <td>P2MR leaf script<br><span class="badge badge-pill badge-{{ vin.p2mrInfo?.leafType === 'pqc' ? 'success' : (vin.p2mrInfo?.leafType === 'ecc' ? 'primary' : 'danger') }}">{{ p2mrLeafLabel(vin.taprootInfo?.scriptPath?.leafVersion) }} leaf</span></td>
+                            <td i18n="transactions-list.p2mr-leaf-script">P2MR leaf script</td>
                           } @else {
                             <td *ngIf="vin.prevout && vin.prevout.scriptpubkey_type == 'v1_p2tr'; else p2wsh" i18n="transactions-list.p2tr-tapscript">P2TR tapscript</td>
                             <ng-template #p2wsh>
@@ -291,7 +291,7 @@
                       </tr>
                       @if (vin.p2mrInfo) {
                         <tr>
-                          <td>P2MR spend</td>
+                          <td i18n="transactions-list.p2mr-spend">P2MR spend</td>
                           <td style="text-align: left; padding: 0px;">
                             <ng-container *ngTemplateOutlet="p2mrSpendInfo; context: { $implicit: vin.p2mrInfo }"></ng-container>
                           </td>
@@ -583,68 +583,79 @@
 <ng-template #xRemaining let-x i18n="x-remaining">{{ x }} remaining</ng-template>
 
 <ng-template #p2mrSpendInfo let-spend>
-  <table class="table table-borderless control-block-info">
+  <table class="table table-borderless control-block-info p2mr-spend-info">
     <tr></tr>
     <tr>
-      <td>leaf version</td>
-      <td>
-        {{ spend.leafVersion | decimal2hex:1 }}
-        @if (spend.leafType === 'pqc') {
-          <span>&mdash; PQC leaf version (SHRINCS and hybrid keys)</span>
-        } @else if (spend.leafType === 'ecc') {
-          <span>&mdash; ECC leaf version (P-521 keys, disabled once the Tripwire is tripped)</span>
-        } @else {
-          <span class="text-danger">&mdash; undefined leaf version: valid without running the script</span>
-        }
-      </td>
+      <td i18n="transactions-list.taproot.leaf-version">leaf version</td>
+      <td [class.text-danger]="spend.leafType === 'unknown'">{{ spend.leafVersion | decimal2hex:1 }} ({{ p2mrLeafLabel(spend.leafVersion) }})</td>
     </tr>
     <tr>
-      <td>script depth</td>
-      <td>
-        {{ spend.depth }}
-        @if (spend.singleLeaf) {
-          <span class="text-danger">&mdash; a tree of a single leaf is spendable by anyone</span>
-        }
-      </td>
+      <td i18n="transactions-list.taproot.script-depth">script depth</td>
+      <td>{{ spend.depth }}</td>
     </tr>
-    @if (spend.template === 'multi') {
+    @if (spend.singleLeaf) {
       <tr>
-        <td>threshold</td>
-        <td>{{ spend.threshold }} of {{ spend.keys.length }}</td>
+        <td i18n="transactions-list.p2mr.script-tree">script tree</td>
+        <td class="text-danger" i18n="transactions-list.p2mr.single-leaf">single leaf, anyone can spend</td>
       </tr>
     }
-    @if (!spend.template && spend.leafType !== 'unknown') {
+    @if (spend.template === 'multi') {
       <tr>
-        <td>script</td>
-        <td>not a single-key or threshold template</td>
+        <td i18n="transactions-list.p2mr.threshold">threshold</td>
+        <td>{{ spend.threshold }} of {{ spend.keys.length }}</td>
+      </tr>
+    } @else if (!spend.template && spend.leafType !== 'unknown') {
+      <tr>
+        <td i18n="transactions-list.p2mr.template">template</td>
+        <td>none</td>
       </tr>
     }
     @for (item of spend.keys; track $index) {
       <tr>
         <td>{{ spend.keys.length > 1 ? 'key ' + ($index + 1) : 'key' }}</td>
-        <td>
-          <span class="badge badge-pill badge-{{ item.key.type === 'unknown' ? 'danger' : 'secondary' }}">{{ p2mrKeyLabel(item.key.type) }}</span>
-          @if (item.key.shrincs) {
-            <div class="p2mr-key"><span class="text-secondary">SHRINCS</span> {{ item.key.shrincs }}</div>
-          }
-          @if (item.key.p521) {
-            <div class="p2mr-key"><span class="text-secondary">P-521</span> {{ item.key.p521 }}</div>
-          }
-          @if (item.key.type === 'unknown') {
-            <div class="p2mr-key">{{ item.key.hex }}</div>
-          }
-        </td>
+        <td [class.text-danger]="item.key.type === 'unknown'">{{ p2mrKeyLabel(item.key.type) }}</td>
       </tr>
+      @if (item.key.shrincs) {
+        <tr>
+          <td>SHRINCS key</td>
+          <td class="wrap">{{ item.key.shrincs }}</td>
+        </tr>
+      }
+      @if (item.key.p521) {
+        <tr>
+          <td>P-521 key</td>
+          <td class="wrap">{{ item.key.p521 }}</td>
+        </tr>
+      }
+      @if (item.key.type === 'unknown') {
+        <tr>
+          <td>key data</td>
+          <td class="wrap">{{ item.key.hex }}</td>
+        </tr>
+      }
       @if (item.signature !== undefined) {
         <tr>
           <td>{{ spend.keys.length > 1 ? 'signature ' + ($index + 1) : 'signature' }}</td>
-          <td [class.text-danger]="item.signature && !item.signature.wellFormed">
-            {{ describeP2mrSignature(item.signature) }}
-            @if (item.signature && item.signature.sighash !== null) {
-              <span class="text-secondary">&middot; sighash {{ item.signature.sighash === 0 ? 'DEFAULT' : (item.signature.sighash | decimal2hex:1) }}</span>
-            }
-          </td>
+          <td [class.text-danger]="item.signature && !item.signature.wellFormed">{{ p2mrSignatureScheme(item.signature) }}</td>
         </tr>
+        @if (item.signature) {
+          <tr>
+            <td i18n="transactions-list.p2mr.signature-size">signature size</td>
+            <td>{{ item.signature.size }} bytes</td>
+          </tr>
+          @if (item.signature.shrincs?.kind === 'stateful') {
+            <tr>
+              <td i18n="transactions-list.p2mr.one-time-key">one-time key</td>
+              <td>height {{ item.signature.shrincs.leafHeight }}, index {{ item.signature.shrincs.leafIndex }}</td>
+            </tr>
+          }
+          @if (item.signature.sighash !== null) {
+            <tr>
+              <td i18n="transactions-list.p2mr.sighash">sighash</td>
+              <td>{{ p2mrSighashName(item.signature.sighash) }}</td>
+            </tr>
+          }
+        }
       }
     }
   </table>

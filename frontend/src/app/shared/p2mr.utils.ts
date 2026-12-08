@@ -376,6 +376,39 @@ export function p2mrLeafScriptLabel(scriptHex: string, leafVersion: number): str
   return leaf.template === 'pk' ? name : `${leaf.threshold} of ${leaf.keys.length} ${name}`;
 }
 
+/** The signature scheme(s) of a signature, in a few words: e.g. "P-521 + SHRINCS stateful". */
+export function p2mrSignatureScheme(signature: P2mrSignature | null | undefined): string {
+  if (!signature) {
+    return 'none';
+  }
+  const parts: string[] = [];
+  if (signature.p521) {
+    parts.push('P-521');
+  }
+  if (signature.shrincs) {
+    parts.push(signature.shrincs.kind === 'malformed' ? 'malformed SHRINCS' : `SHRINCS ${signature.shrincs.kind}`);
+  }
+  return parts.length ? parts.join(' + ') : 'not a signature for this key';
+}
+
+const SIGHASH_NAMES: { [byte: number]: string } = {
+  0x00: 'DEFAULT',
+  0x01: 'ALL',
+  0x02: 'NONE',
+  0x03: 'SINGLE',
+  0x81: 'ALL | ANYONECANPAY',
+  0x82: 'NONE | ANYONECANPAY',
+  0x83: 'SINGLE | ANYONECANPAY',
+};
+
+/** The name of a sighash type byte. */
+export function p2mrSighashName(sighash: number | null): string {
+  if (sighash === null || sighash === undefined) {
+    return '';
+  }
+  return SIGHASH_NAMES[sighash] || `invalid (0x${sighash.toString(16).padStart(2, '0')})`;
+}
+
 /** A one-line description of a signature, for tooltips and detail rows. */
 export function describeP2mrSignature(signature: P2mrSignature | null | undefined): string {
   if (signature === undefined) {
