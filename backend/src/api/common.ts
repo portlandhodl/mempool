@@ -186,6 +186,36 @@ export class Common {
     return flags;
   }
 
+  /**
+   * Sighash flags of a Pay-to-Merkle-Root spend
+   *  - ECC leaf version (0xc4): 132-byte P-521 signatures (SIGHASH_DEFAULT), or 133 bytes with a sighash byte
+   *  - PQC leaf version (0xc2): SHRINCS or hybrid signatures always end in a sighash byte
+   */
+  static setP2mrSighashFlags(flags: bigint, witness: string[]): bigint {
+    if (!witness || witness.length < 3) {
+      return flags;
+    }
+    const hasAnnex = witness[witness.length - 1].startsWith('50');
+    const controlBlock = witness[witness.length - (hasAnnex ? 2 : 1)] || '';
+    const leafVersion = parseInt(controlBlock.slice(0, 2), 16) & 0xfe;
+    for (let i = 0; i < witness.length - (hasAnnex ? 3 : 2); i++) {
+      const w = witness[i];
+      if (!w.length) {
+        continue;
+      }
+      if (leafVersion === 0xc4) {
+        if (w.length === 132 * 2) {
+          flags |= TransactionFlags.sighash_default;
+        } else if (w.length === 133 * 2) {
+          flags |= this.setSighashFlags(flags, w);
+        }
+      } else if (leafVersion === 0xc2 && w.length >= 549 * 2) {
+        flags |= this.setSighashFlags(flags, w);
+      }
+    }
+    return flags;
+  }
+
   static isDERSig(w: string): boolean {
     // heuristic to detect probable DER signatures
     return (w.length >= 18
@@ -284,6 +314,27 @@ export class Common {
           if (vin.witness.slice(0, vin.witness.length - (hasAnnex ? 3 : 2)).some(v => v.length > 160)) {
             return false;
           }
+        }
+      }
+      // Pay-to-Merkle-Root (BIP 360) with the PQC (0xc2) and ECC (0xc4) leaf versions
+      if (vin.prevout?.scriptpubkey_type === 'v2_p2mr' && vin.witness?.length) {
+        const hasAnnex = vin.witness.length > 2 && vin.witness[vin.witness.length - 1].startsWith('50');
+        // annex is non-standard
+        if (hasAnnex) {
+          return true;
+        }
+        const controlBlock = vin.witness[vin.witness.length - 1] || '';
+        // an empty control block, or one of a tree of a single leaf (anyone-can-spend), is non-standard
+        if (vin.witness.length < 2 || controlBlock.length < 66) {
+          return true;
+        }
+        const leafVersion = parseInt(controlBlock.slice(0, 2), 16) & 0xfe;
+        if (leafVersion !== 0xc2 && leafVersion !== 0xc4) {
+          return true;
+        }
+        // stack items of the ECC leaf version must be within MAX_STANDARD_P2MR_ECC_STACK_ITEM_SIZE
+        if (leafVersion === 0xc4 && vin.witness.slice(0, -2).some(v => v.length > 133 * 2)) {
+          return true;
         }
       }
       // TODO: other bad-witness-nonstandard cases
@@ -664,6 +715,12 @@ export class Common {
               }
             }
           } break;
+          case 'v2_p2mr': {
+            flags |= TransactionFlags.p2mr;
+            if (vin.witness?.length > 2 && vin.witness[vin.witness.length - 1].startsWith('50')) {
+              flags |= TransactionFlags.annex;
+            }
+          } break;
         }
       } else {
         // no prevouts, optimistically check witness-bearing inputs
@@ -680,6 +737,8 @@ export class Common {
       // sighash flags
       if (vin.prevout?.scriptpubkey_type === 'v1_p2tr') {
         flags |= this.setSchnorrSighashFlags(flags, vin.witness);
+      } else if (vin.prevout?.scriptpubkey_type === 'v2_p2mr') {
+        flags |= this.setP2mrSighashFlags(flags, vin.witness);
       } else if (vin.witness) {
         flags |= this.setSegwitSighashFlags(flags, vin.witness);
       } else if (vin.scriptsig?.length) {
@@ -721,6 +780,7 @@ export class Common {
         case 'v0_p2wpkh': flags |= TransactionFlags.p2wpkh; break;
         case 'v0_p2wsh': flags |= TransactionFlags.p2wsh; break;
         case 'v1_p2tr': flags |= TransactionFlags.p2tr; break;
+        case 'v2_p2mr': flags |= TransactionFlags.p2mr; break;
         case 'op_return': flags |= TransactionFlags.op_return; break;
       }
       if (vout.scriptpubkey_address) {

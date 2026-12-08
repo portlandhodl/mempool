@@ -284,7 +284,8 @@ class TransactionUtils {
       vin.inner_witnessscript_asm = this.convertScriptSigAsm(witnessScript);
     }
 
-    if (vin.prevout.scriptpubkey_type === 'v1_p2tr' && vin.witness) {
+    // a P2MR (BIP 360) witness has the layout of a taproot script path spend
+    if ((vin.prevout.scriptpubkey_type === 'v1_p2tr' || vin.prevout.scriptpubkey_type === 'v2_p2mr') && vin.witness) {
       const witnessScript = this.witnessToP2TRScript(vin.witness);
       if (witnessScript !== null) {
         vin.inner_witnessscript_asm = this.convertScriptSigAsm(witnessScript);
@@ -473,6 +474,7 @@ class TransactionUtils {
       'witness_v0_keyhash': 'v0_p2wpkh',
       'witness_v0_scripthash': 'v0_p2wsh',
       'witness_v1_taproot': 'v1_p2tr',
+      'witness_v2_p2mr': 'v2_p2mr',
       'nonstandard': 'nonstandard',
       'multisig': 'multisig',
       'anchor': 'anchor',

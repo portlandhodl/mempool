@@ -23,6 +23,7 @@ module.exports = {
   getBlockStats: 'getblockstats',
   getBlockFilter: 'getblockfilter',
   getBlockchainInfo: 'getblockchaininfo', // bitcoind v0.9.2+
+  getP2mrTripwireInfo: 'getp2mrtripwireinfo', // nodes with Pay-to-Merkle-Root (SHRINCS / P-521) only
   getBlockCount: 'getblockcount',
   getBlockHash: 'getblockhash',
   getBlockHeader: 'getblockheader',

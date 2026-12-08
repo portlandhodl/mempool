@@ -39,6 +39,7 @@ class BitcoinRoutes {
       .get(config.MEMPOOL.API_URL_PREFIX + 'fees/precise', this.getPreciseRecommendedFees)
       .get(config.MEMPOOL.API_URL_PREFIX + 'fees/mempool-blocks', this.getMempoolBlocks)
       .get(config.MEMPOOL.API_URL_PREFIX + 'backend-info', this.getBackendInfo)
+      .get(config.MEMPOOL.API_URL_PREFIX + 'p2mr/tripwire', this.$getP2mrTripwire)
       .get(config.MEMPOOL.API_URL_PREFIX + 'init-data', this.getInitData)
       .get(config.MEMPOOL.API_URL_PREFIX + 'validate-address/:address', this.validateAddress)
       .get(config.MEMPOOL.API_URL_PREFIX + 'tx/:txId/rbf', this.getRbfHistory)
@@ -1043,6 +1044,26 @@ class BitcoinRoutes {
       res.json(result);
     } catch (e) {
       handleError(req, res, 500, e instanceof Error ? e.message : 'Failed to get transaction merkle proof');
+    }
+  }
+
+  /**
+   * The state of the Pay-to-Merkle-Root Tripwire, from a node which has the `getp2mrtripwireinfo` RPC:
+   * whether P2MR is active, the Tripwire script and address, and whether it was tripped (which disables
+   * the ECC leaf version). Responds with `{ supported: false }` for any other node.
+   */
+  private async $getP2mrTripwire(req: Request, res: Response) {
+    try {
+      const info = await bitcoinClient.getP2mrTripwireInfo();
+      res.setHeader('Expires', new Date(Date.now() + 1000 * 10).toUTCString());
+      res.json({ supported: true, ...info });
+    } catch (e: any) {
+      if (e?.code === -32601) { // RPC_METHOD_NOT_FOUND
+        res.setHeader('Expires', new Date(Date.now() + 1000 * 600).toUTCString());
+        res.json({ supported: false });
+      } else {
+        handleError(req, res, 500, 'Failed to get P2MR Tripwire info');
+      }
     }
   }
 
