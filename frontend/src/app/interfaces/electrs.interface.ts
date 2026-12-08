@@ -1,3 +1,4 @@
+import { P2mrSpend } from '@app/shared/p2mr.utils';
 import { Price } from '@app/services/price.service';
 import { IChannel } from '@interfaces/node-api.interface';
 import { ParsedTaproot } from '../shared/transaction.utils';
@@ -81,8 +82,10 @@ export interface Vin {
   isInscription?: boolean;
   // temporary field for extracted raw simplicity scripts
   inner_simplicityscript?: string;
-  // parsed taproot info
+  // parsed taproot info (also used for the witness of a Pay-to-Merkle-Root spend)
   taprootInfo?: ParsedTaproot;
+  // decoded Pay-to-Merkle-Root spend: leaf version, keys and signatures
+  p2mrInfo?: P2mrSpend;
 }
 
 interface Issuance {

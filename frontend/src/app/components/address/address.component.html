@@ -16,6 +16,25 @@
 
   <div class="clearfix"></div>
 
+  @if (addressTypeInfo?.type === 'v2_p2mr') {
+    @if (p2mrTripwire$ | async; as tripwire) {
+      @if (tripwire.supported && tripwire.address === addressString) {
+        <div class="alert mb-3" [class.alert-danger]="tripwire.tripped" [class.alert-warning]="!tripwire.tripped" role="alert">
+          <strong>P2MR Tripwire.</strong>
+          Both leaves of this output are <code>&lt;key&gt; OP_CHECKSIG</code> of the ECC leaf version, for a P-521 key with no known secret key.
+          Spending it takes breaking P-521, and disables the ECC leaf version for every later block.
+          @if (tripwire.tripped) {
+            <strong>Status: tripped.</strong> Spends through the ECC leaf version are no longer valid.
+          } @else if (tripwire.active) {
+            <strong>Status: armed.</strong>
+          } @else {
+            <strong>Status: P2MR is not active on this chain.</strong>
+          }
+        </div>
+      }
+    }
+  }
+
   <ng-template [ngIf]="!isLoadingAddress && !error">
     <div class="box">
 
@@ -76,7 +95,11 @@
     <ng-container *ngIf="(addressTypeInfo?.tapscript && addressTypeInfo?.scripts?.size > 0) || taprootPsbtExpanded"> 
       <br>
       <div class="title-tx">
-        <h2 class="text-left" i18n="address.taproot-tree">Taproot Tree</h2>
+        @if (addressTypeInfo?.p2mr) {
+          <h2 class="text-left">P2MR Script Tree</h2>
+        } @else {
+          <h2 class="text-left" i18n="address.taproot-tree">Taproot Tree</h2>
+        }
       </div>
       <div class="box">
         <div class="row">

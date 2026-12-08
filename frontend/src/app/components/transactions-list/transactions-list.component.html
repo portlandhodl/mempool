@@ -184,7 +184,7 @@
                                 </span>
                               </ng-container>
                               @if (windex === vin.taprootInfo?.controlBlockIndex) {
-                                <span class="control-block" ngbTooltip="taproot control block" (click)="toggleTaprootControlBlock(vindex)">
+                                <span class="control-block" [ngbTooltip]="vin.taprootInfo?.p2mr ? 'P2MR control block' : 'taproot control block'" (click)="toggleTaprootControlBlock(vindex)">
                                   <fa-icon [icon]="['fas', 'code-fork']" [fixedWidth]="true" [rotate]="180"></fa-icon>
                                 </span>
                                 <ng-container *ngTemplateOutlet="taprootControlBlock; context: { $implicit: vin.taprootInfo?.scriptPath, controlBlock: witness, truncate: !showFullWitness[vindex][windex] }"></ng-container>
@@ -245,7 +245,11 @@
                       </tr>
                       @if (vin.taprootInfo?.scriptPath && showTaprootControlBlock[vindex]) {
                         <tr>
-                          <td i18n="transactions-list.p2tr-control-block">P2TR control block</td>
+                          @if (vin.taprootInfo?.p2mr) {
+                            <td>P2MR control block</td>
+                          } @else {
+                            <td i18n="transactions-list.p2tr-control-block">P2TR control block</td>
+                          }
                           <td style="text-align: left; padding: 0px;">
                             <ng-container *ngTemplateOutlet="controlBlockInfo; context: { $implicit: vin.taprootInfo?.scriptPath }"></ng-container>
                           </td>
@@ -265,10 +269,14 @@
                             </div>
                           </td>
                         } @else {
-                          <td *ngIf="vin.prevout && vin.prevout.scriptpubkey_type == 'v1_p2tr'; else p2wsh" i18n="transactions-list.p2tr-tapscript">P2TR tapscript</td>
-                          <ng-template #p2wsh>
-                            <td i18n="transactions-list.p2wsh-witness-script">P2WSH witness script</td>
-                          </ng-template>
+                          @if (vin.prevout?.scriptpubkey_type === 'v2_p2mr') {
+                            <td>P2MR leaf script<br><span class="badge badge-pill badge-{{ vin.p2mrInfo?.leafType === 'pqc' ? 'success' : (vin.p2mrInfo?.leafType === 'ecc' ? 'primary' : 'danger') }}">{{ p2mrLeafLabel(vin.taprootInfo?.scriptPath?.leafVersion) }} leaf</span></td>
+                          } @else {
+                            <td *ngIf="vin.prevout && vin.prevout.scriptpubkey_type == 'v1_p2tr'; else p2wsh" i18n="transactions-list.p2tr-tapscript">P2TR tapscript</td>
+                            <ng-template #p2wsh>
+                              <td i18n="transactions-list.p2wsh-witness-script">P2WSH witness script</td>
+                            </ng-template>
+                          }
                           <td style="text-align: left;">
                             <div [innerHTML]="vin.inner_witnessscript_asm | asmStyler: (showFullScript[vindex] ? 0 : 1000)"></div>
                             <div *ngIf="vin.inner_witnessscript_asm.length > 1000" style="display: flex;">
@@ -281,6 +289,14 @@
                           </td>
                         }
                       </tr>
+                      @if (vin.p2mrInfo) {
+                        <tr>
+                          <td>P2MR spend</td>
+                          <td style="text-align: left; padding: 0px;">
+                            <ng-container *ngTemplateOutlet="p2mrSpendInfo; context: { $implicit: vin.p2mrInfo }"></ng-container>
+                          </td>
+                        </tr>
+                      }
                       <tr>
                         <td i18n="transactions-list.nsequence">nSequence</td>
                         <td style="text-align: left;">{{ formatHex(vin.sequence) }}</td>
@@ -566,14 +582,83 @@
 
 <ng-template #xRemaining let-x i18n="x-remaining">{{ x }} remaining</ng-template>
 
+<ng-template #p2mrSpendInfo let-spend>
+  <table class="table table-borderless control-block-info">
+    <tr></tr>
+    <tr>
+      <td>leaf version</td>
+      <td>
+        {{ spend.leafVersion | decimal2hex:1 }}
+        @if (spend.leafType === 'pqc') {
+          <span>&mdash; PQC leaf version (SHRINCS and hybrid keys)</span>
+        } @else if (spend.leafType === 'ecc') {
+          <span>&mdash; ECC leaf version (P-521 keys, disabled once the Tripwire is tripped)</span>
+        } @else {
+          <span class="text-danger">&mdash; undefined leaf version: valid without running the script</span>
+        }
+      </td>
+    </tr>
+    <tr>
+      <td>script depth</td>
+      <td>
+        {{ spend.depth }}
+        @if (spend.singleLeaf) {
+          <span class="text-danger">&mdash; a tree of a single leaf is spendable by anyone</span>
+        }
+      </td>
+    </tr>
+    @if (spend.template === 'multi') {
+      <tr>
+        <td>threshold</td>
+        <td>{{ spend.threshold }} of {{ spend.keys.length }}</td>
+      </tr>
+    }
+    @if (!spend.template && spend.leafType !== 'unknown') {
+      <tr>
+        <td>script</td>
+        <td>not a single-key or threshold template</td>
+      </tr>
+    }
+    @for (item of spend.keys; track $index) {
+      <tr>
+        <td>{{ spend.keys.length > 1 ? 'key ' + ($index + 1) : 'key' }}</td>
+        <td>
+          <span class="badge badge-pill badge-{{ item.key.type === 'unknown' ? 'danger' : 'secondary' }}">{{ p2mrKeyLabel(item.key.type) }}</span>
+          @if (item.key.shrincs) {
+            <div class="p2mr-key"><span class="text-secondary">SHRINCS</span> {{ item.key.shrincs }}</div>
+          }
+          @if (item.key.p521) {
+            <div class="p2mr-key"><span class="text-secondary">P-521</span> {{ item.key.p521 }}</div>
+          }
+          @if (item.key.type === 'unknown') {
+            <div class="p2mr-key">{{ item.key.hex }}</div>
+          }
+        </td>
+      </tr>
+      @if (item.signature !== undefined) {
+        <tr>
+          <td>{{ spend.keys.length > 1 ? 'signature ' + ($index + 1) : 'signature' }}</td>
+          <td [class.text-danger]="item.signature && !item.signature.wellFormed">
+            {{ describeP2mrSignature(item.signature) }}
+            @if (item.signature && item.signature.sighash !== null) {
+              <span class="text-secondary">&middot; sighash {{ item.signature.sighash === 0 ? 'DEFAULT' : (item.signature.sighash | decimal2hex:1) }}</span>
+            }
+          </td>
+        </tr>
+      }
+    }
+  </table>
+</ng-template>
+
 <ng-template #taprootControlBlock let-scriptPath let-controlBlock="controlBlock" let-truncate="truncate">
-  <span class="leaf-version" ngbTooltip="leaf version and parity"> {{ controlBlock.slice(0, 2) }}</span>
-  @if (scriptPath.isNUMS) {
+  <span class="leaf-version" [ngbTooltip]="scriptPath.p2mr ? 'leaf version' : 'leaf version and parity'"> {{ controlBlock.slice(0, 2) }}</span>
+  @if (scriptPath.p2mr) {
+  } @else if (scriptPath.isNUMS) {
     <span class="internal-key nums" ngbTooltip="internal key (NUMS point)">{{ scriptPath.internalKey }}</span>
   } @else {
     <span class="internal-key" ngbTooltip="internal key">{{ scriptPath.internalKey }}</span>
   }
-  <span *ngFor="let branch of scriptPath.merkleBranches.slice(0, truncate ? 14 : scriptPath.merkleBranches.length); index as i" class="merkle-branch" ngbTooltip="taptree merkle branch {{ i + 1 }}">{{ branch }}</span>
+  <span *ngFor="let branch of scriptPath.merkleBranches.slice(0, truncate ? 14 : scriptPath.merkleBranches.length); index as i" class="merkle-branch" ngbTooltip="{{ scriptPath.p2mr ? 'script tree' : 'taptree' }} merkle branch {{ i + 1 }}">{{ branch }}</span>
 </ng-template>
 
 <ng-template #controlBlockInfo let-scriptPath>
@@ -583,10 +668,12 @@
       <td i18n="transactions-list.taproot.leaf-version">leaf version</td>
       <td>{{ scriptPath.leafVersion | decimal2hex:1 }}</td>
     </tr>
-    <tr>
-      <td i18n="transactions-list.taproot.parity">parity</td>
-      <td>{{ scriptPath.parity ? '0x01' : '0x00' }}</td>
-    </tr>
+    @if (!scriptPath.p2mr) {
+      <tr>
+        <td i18n="transactions-list.taproot.parity">parity</td>
+        <td>{{ scriptPath.parity ? '0x01' : '0x00' }}</td>
+      </tr>
+    }
     @if (scriptPath.isNUMS) {
       <tr>
         <td i18n="transactions-list.taproot.keypath">key path</td>

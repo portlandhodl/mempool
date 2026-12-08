@@ -16,6 +16,7 @@ import { Inscription } from '@app/shared/ord/inscription.utils';
 import { Etching, Runestone } from '@app/shared/ord/rune.utils';
 import { ADDRESS_SIMILARITY_THRESHOLD, AddressMatch, AddressSimilarity, AddressType, AddressTypeInfo, checkedCompareAddressStrings, detectAddressType } from '@app/shared/address-utils';
 import { processInputSignatures, Sighash, SigInfo, SighashLabels, parseTaproot } from '@app/shared/transaction.utils';
+import { parseP2mr, decodeP2mrSpend, p2mrLeafLabel, p2mrKeyLabel, describeP2mrSignature } from '@app/shared/p2mr.utils';
 import { ActivatedRoute } from '@angular/router';
 import { SighashFlag } from '@app/shared/transaction.utils';
 
@@ -76,6 +77,9 @@ export class TransactionsListComponent implements OnInit, OnChanges, OnDestroy {
   selectedSig: { txIndex: number, vindex: number, sig: SigInfo } | null = null;
   sigHighlights: { vin: boolean[], vout: boolean[] } = { vin: [], vout: [] };
   sighashLabels = SighashLabels;
+  p2mrLeafLabel = p2mrLeafLabel;
+  p2mrKeyLabel = p2mrKeyLabel;
+  describeP2mrSignature = describeP2mrSignature;
 
   signaturesPreference: SignaturesMode = null;
   signaturesOverride: SignaturesMode = null;
@@ -333,6 +337,14 @@ export class TransactionsListComponent implements OnInit, OnChanges, OnDestroy {
         }
         // parse taproot spends
         for (const vin of tx.vin) {
+          // Pay-to-Merkle-Root spends: the witness is shown like a taproot script path spend
+          if (vin.prevout?.scriptpubkey_type === 'v2_p2mr') {
+            vin.taprootInfo = parseP2mr(vin.witness);
+            vin.p2mrInfo = decodeP2mrSpend(vin.taprootInfo);
+            if (vin.witness?.some(w => w.length > 1000)) {
+              tx.largeInput = true;
+            }
+          }
           if (vin.prevout?.scriptpubkey_type === 'v1_p2tr') {
             vin.taprootInfo = parseTaproot(vin.witness);
             if (this.stateService.network !== 'liquid' && this.stateService.network !== 'liquidtestnet') {

@@ -1,3 +1,4 @@
+import { p2mrLeafLabel } from '@app/shared/p2mr.utils';
 import { Component, ChangeDetectionStrategy, Input, OnChanges, NgZone, Output, SimpleChanges, ChangeDetectorRef, EventEmitter } from '@angular/core';
 import { Router } from '@angular/router';
 import { Location } from '@angular/common';
@@ -50,6 +51,8 @@ export class TaprootAddressScriptsComponent implements OnChanges {
   fullTreeShown: boolean;
   maybeTapTreeIncomplete: boolean = false;
   isNUMS: boolean = false;
+  // Pay-to-Merkle-Root: the root of the tree is the Merkle root itself, there is no internal key
+  isP2mr: boolean = false;
 
   chartOptions: EChartsOption = {};
   chartInitOptions = {
@@ -114,14 +117,25 @@ export class TaprootAddressScriptsComponent implements OnChanges {
       }
     }
 
-    // Expand the tree to include public key, internal key and merkle root
-    const internalKeyNode = scripts[0].taprootInfo.scriptPath.internalKey;
-    const merkleRootNode = treeStructure.length > 0 ? treeStructure[0].keys().next().value : leaves.keys().next().value;
-    const outputKeyNode = addressToScriptPubKey(this.address, this.stateService.network || '').scriptPubKey.slice(4);
-    treeStructure.unshift(new Map<string, [string, string]>());
-    treeStructure[0].set(outputKeyNode, [internalKeyNode, merkleRootNode]);
-    this.depth++;
-    this.isNUMS = scripts[0].taprootInfo.scriptPath.isNUMS;
+    this.isP2mr = !!scripts[0].taprootInfo.p2mr;
+    if (!this.isP2mr) {
+      // Expand the tree to include public key, internal key and merkle root
+      const internalKeyNode = scripts[0].taprootInfo.scriptPath.internalKey;
+      const merkleRootNode = treeStructure.length > 0 ? treeStructure[0].keys().next().value : leaves.keys().next().value;
+      const outputKeyNode = addressToScriptPubKey(this.address, this.stateService.network || '').scriptPubKey.slice(4);
+      treeStructure.unshift(new Map<string, [string, string]>());
+      treeStructure[0].set(outputKeyNode, [internalKeyNode, merkleRootNode]);
+      this.depth++;
+      this.isNUMS = scripts[0].taprootInfo.scriptPath.isNUMS;
+    } else {
+      this.isNUMS = false;
+      if (!treeStructure.length) {
+        // a tree of a single leaf: the leaf hash is the Merkle root
+        const leafHash = leaves.keys().next().value;
+        this.tree = { name: leafHash, depth: 0, value: leaves.get(leafHash) };
+        return;
+      }
+    }
 
     // Build the tree recursively
     const recursiveBuild = (hash: string, depth: number, special?: TaprootTree['special']): TaprootTree => {
@@ -142,8 +156,8 @@ export class TaprootAddressScriptsComponent implements OnChanges {
       if (depth < treeStructure.length && treeStructure[depth].has(hash)) {
         const [firstChild, secondChild] = treeStructure[depth].get(hash);
         node.children = [
-          recursiveBuild(firstChild, depth + 1, depth === 0 ? 'internalKey' : undefined),
-          recursiveBuild(secondChild, depth + 1, depth === 0 ? 'merkleRoot' : undefined)
+          recursiveBuild(firstChild, depth + 1, depth === 0 && !this.isP2mr ? 'internalKey' : undefined),
+          recursiveBuild(secondChild, depth + 1, depth === 0 && !this.isP2mr ? 'merkleRoot' : undefined)
         ];
       }
 
@@ -211,7 +225,27 @@ export class TaprootAddressScriptsComponent implements OnChanges {
       fontFamily: 'system-ui',
     };
 
-    if (depth === 0) {
+    // levels of the tree above the script tree: the output key of a taproot output
+    const depthOffset = this.isP2mr ? 0 : 1;
+
+    if (depth === 0 && this.isP2mr && node.children) {
+      node.symbol = 'none';
+      node.label = {
+        formatter: '{pill|P2MR}',
+        offset: [0, -5],
+        rich: {
+          pill: {
+            ...basePillStyle,
+            backgroundColor: 'var(--primary)',
+            color: '#fff',
+          },
+        },
+      };
+      node.tooltip = [
+        { label: 'Merkle Root', content: node.name.slice(0, 10) + '…' + node.name.slice(-10) },
+        { label: 'Key path', content: 'none' },
+      ];
+    } else if (depth === 0 && !this.isP2mr) {
       node.symbol = 'none';
       node.label = {
         formatter: '{pill|Public Key}',
@@ -238,7 +272,7 @@ export class TaprootAddressScriptsComponent implements OnChanges {
           node.label = { formatter: '' };
           node.tooltip = [
             { label: 'TapBranch Hash', content: node.name.slice(0, 10) + '…' + node.name.slice(-10) },
-            { label: 'Depth', content: (depth - 1).toString() },
+            { label: 'Depth', content: (depth - depthOffset).toString() },
           ];
         } else if (node.special === 'merkleRoot') {
           node.label = {
@@ -279,8 +313,8 @@ export class TaprootAddressScriptsComponent implements OnChanges {
 
         node.tooltip = [
           { label: 'TapLeaf Hash', content: node.name.slice(0, 10) + '…' + node.name.slice(-10) },
-          { label: 'Depth', content: (depth - 1).toString() },
-          { label: 'Leaf Version', content: node.value.leafVersion.toString(16) },
+          { label: 'Depth', content: (depth - depthOffset).toString() },
+          { label: 'Leaf Version', content: node.value.leafVersion.toString(16) + (this.isP2mr ? ` (${p2mrLeafLabel(node.value.leafVersion)})` : '') },
         ];
 
       } else if (node.special === 'internalKey') {
@@ -306,7 +340,7 @@ export class TaprootAddressScriptsComponent implements OnChanges {
         node.label = { formatter: '' };
         node.tooltip = [
           { label: 'Hash', content: node.name.slice(0, 10) + '…' + node.name.slice(-10) },
-          { label: 'Depth', content: (depth - 1).toString() },
+          { label: 'Depth', content: (depth - depthOffset).toString() },
         ];
         this.maybeTapTreeIncomplete = true;
       }
@@ -371,7 +405,7 @@ export class TaprootAddressScriptsComponent implements OnChanges {
 
           let hiddenScriptsMessage = '';
           if (node.tooltip[0].label === 'Hash') {
-            const remaining = 128 - (node.depth - 1);
+            const remaining = 128 - (node.depth - (this.isP2mr ? 0 : 1));
             let upperBoundHtml: string;
             if (remaining === 0) {
               upperBoundHtml = '1';

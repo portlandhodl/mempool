@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, ParamMap } from '@angular/router';
 import { ElectrsApiService } from '@app/services/electrs-api.service';
-import { switchMap, filter, catchError, map, tap } from 'rxjs/operators';
+import { switchMap, filter, catchError, map, tap, shareReplay } from 'rxjs/operators';
 import { Address, ChainStats, Transaction, Utxo, Vin } from '@interfaces/electrs.interface';
 import { WebsocketService } from '@app/services/websocket.service';
 import { StateService } from '@app/services/state.service';
@@ -123,6 +123,8 @@ export class AddressComponent implements OnInit, OnDestroy {
   addressInfo: null | AddressInformation = null;
   addressTypeInfo: null | AddressTypeInfo;
   tapTreeIncomplete: boolean = false;
+  // the state of the Pay-to-Merkle-Root Tripwire, if the backend's node has one
+  p2mrTripwire$: Observable<{ supported: boolean, active?: boolean, address?: string, tripped?: boolean } | null>;
   taprootPsbtExpanded: boolean = false;
   psbtForm: UntypedFormGroup;
   psbtError?: string;
@@ -154,6 +156,7 @@ export class AddressComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
+    this.p2mrTripwire$ = this.apiService.getP2mrTripwire$().pipe(catchError(() => of(null)), shareReplay(1));
     this.network = this.stateService.network;
     this.networkChangeSubscription = this.stateService.networkChanged$.subscribe((network) => {
       this.network = network;

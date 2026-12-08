@@ -6,6 +6,7 @@ import { StateService } from '@app/services/state.service';
 import { hash, Hash } from '@app/shared/sha256';
 import { AddressType, AddressTypeInfo, detectAddressType } from '@app/shared/address-utils';
 import * as secp256k1 from '@noble/secp256k1';
+import { parseP2mr, decodeP2mrSpend, P2MR_LEAF_PQC, P2MR_LEAF_ECC } from '@app/shared/p2mr.utils';
 
 // Bitcoin Core default policy settings
 const MAX_STANDARD_TX_WEIGHT = 400_000;
@@ -246,6 +247,35 @@ export function extractDERSignaturesASM(script_asm: string): SigInfo[] {
   return signatures;
 }
 
+/**
+ * Signatures of a Pay-to-Merkle-Root spend: P-521 Schnorr signatures in the ECC leaf version,
+ * SHRINCS or hybrid signatures (which always end in a sighash byte) in the PQC leaf version
+ */
+export function extractP2mrSignatures(witness: string[]): SigInfo[] {
+  const spend = decodeP2mrSpend(parseP2mr(witness || []));
+  const signatures: SigInfo[] = [];
+  for (const { signature } of (spend?.keys || [])) {
+    if (signature && signature.wellFormed && signature.sighash !== null) {
+      signatures.push({
+        signature: signature.hex,
+        sighash: signature.sighash === 0 ? SighashFlag.DEFAULT : decodeSighashFlag(signature.sighash),
+      });
+    }
+  }
+  return signatures;
+}
+
+export function setP2mrSighashFlags(flags: bigint, witness: string[]): bigint {
+  for (const sig of extractP2mrSignatures(witness)) {
+    if (sig.sighash === SighashFlag.DEFAULT) {
+      flags |= TransactionFlags.sighash_default;
+    } else {
+      flags |= setSighashFlags(flags, sig.signature);
+    }
+  }
+  return flags;
+}
+
 export function extractSchnorrSignatures(witnesses: string[]): SigInfo[] {
   if (!witnesses?.length) {
     return [];
@@ -296,6 +326,9 @@ export function processInputSignatures(vin: Vin): SigInfo[] {
       const taprootInfo = parseTaproot(vin.witness);
       signatures = extractSchnorrSignatures(taprootInfo.stack);
     } break;
+    case 'v2_p2mr':
+      signatures = extractP2mrSignatures(vin.witness);
+      break;
     default:
       // non-signed input types?
       break;
@@ -405,6 +438,9 @@ export function fillUnsignedInput(vin: Vin): { missingSigs: number, bytes: numbe
           addToWitness = true;
         }
       }
+      break;
+    case 'v2_p2mr':
+      signatures = extractP2mrSignatures(vin.witness);
       break;
     case 'v1_p2tr': {
       const taprootInfo = parseTaproot(vin.witness);
@@ -549,6 +585,26 @@ export function isNonStandard(tx: Transaction, height?: number, network?: string
         if (taprootInfo.stack.some(v => v.length > 160)) {
           return false;
         }
+      }
+    }
+    // Pay-to-Merkle-Root (BIP 360) with the PQC (0xc2) and ECC (0xc4) leaf versions
+    if (vin.prevout?.scriptpubkey_type === 'v2_p2mr' && vin.witness?.length) {
+      const p2mrInfo = parseP2mr(vin.witness);
+      // annex is non-standard
+      if (p2mrInfo.annex) {
+        return true;
+      }
+      // a missing control block, or one of a tree of a single leaf (anyone-can-spend), is non-standard
+      if (!p2mrInfo.scriptPath || !p2mrInfo.scriptPath.merkleBranches.length) {
+        return true;
+      }
+      const leafVersion = p2mrInfo.scriptPath.leafVersion;
+      if (leafVersion !== P2MR_LEAF_PQC && leafVersion !== P2MR_LEAF_ECC) {
+        return true;
+      }
+      // stack items of the ECC leaf version must be within MAX_STANDARD_P2MR_ECC_STACK_ITEM_SIZE
+      if (leafVersion === P2MR_LEAF_ECC && p2mrInfo.stack.some(v => v.length > 133 * 2)) {
+        return true;
       }
     }
     // TODO: other bad-witness-nonstandard cases
@@ -861,11 +917,19 @@ export function getTransactionFlags(tx: Transaction, cpfpInfo?: CpfpInfo, replac
           }
         }
       } break;
+      case 'v2_p2mr': {
+        flags |= TransactionFlags.p2mr;
+        if (vin.witness?.length && parseP2mr(vin.witness).annex) {
+          flags |= TransactionFlags.annex;
+        }
+      } break;
     }
 
     // sighash flags
     if (vin.prevout?.scriptpubkey_type === 'v1_p2tr') {
       flags |= setSchnorrSighashFlags(flags, vin.witness);
+    } else if (vin.prevout?.scriptpubkey_type === 'v2_p2mr') {
+      flags |= setP2mrSighashFlags(flags, vin.witness);
     } else if (vin.witness) {
       flags |= setSegwitSighashFlags(flags, vin.witness);
     } else if (vin.scriptsig?.length) {
@@ -907,6 +971,7 @@ export function getTransactionFlags(tx: Transaction, cpfpInfo?: CpfpInfo, replac
       case 'v0_p2wpkh': flags |= TransactionFlags.p2wpkh; break;
       case 'v0_p2wsh': flags |= TransactionFlags.p2wsh; break;
       case 'v1_p2tr': flags |= TransactionFlags.p2tr; break;
+      case 'v2_p2mr': flags |= TransactionFlags.p2mr; break;
       case 'op_return': flags |= TransactionFlags.op_return; break;
     }
     if (vout.scriptpubkey_address) {
@@ -1160,7 +1225,8 @@ export function addInnerScriptsToVin(vin: Vin): void {
     vin.inner_witnessscript_asm = convertScriptSigAsm(witnessScript);
   }
 
-  if (vin.prevout.scriptpubkey_type === 'v1_p2tr' && vin.witness) {
+  // a P2MR (BIP 360) witness has the layout of a taproot script path spend
+  if ((vin.prevout.scriptpubkey_type === 'v1_p2tr' || vin.prevout.scriptpubkey_type === 'v2_p2mr') && vin.witness) {
     const witnessScript = witnessToP2TRScript(vin.witness);
     if (witnessScript !== null) {
       vin.inner_witnessscript_asm = convertScriptSigAsm(witnessScript);
@@ -1810,6 +1876,10 @@ export function scriptPubKeyToAddress(scriptPubKey: string, network: string): { 
   if (/^5120[0-9a-f]{64}$/.test(scriptPubKey)) {
     return { address: p2tr(scriptPubKey.substring(4, 4 + 64), network), type: 'v1_p2tr' };
   }
+  // P2MR
+  if (/^5220[0-9a-f]{64}$/.test(scriptPubKey)) {
+    return { address: p2mr(scriptPubKey.substring(4, 4 + 64), network), type: 'v2_p2mr' };
+  }
   // multisig
   if (/^[0-9a-f]+ae$/.test(scriptPubKey)) {
     return { address: null, type: 'multisig' };
@@ -1842,7 +1912,7 @@ export function addressToScriptPubKey(address: string, network: string): { scrip
     return { scriptPubKey: base58ToSpk(address, network), type };
   }
 
-  if (type === 'v0_p2wpkh' || type === 'v0_p2wsh' || type === 'v1_p2tr' || address === p2a(network)) {
+  if (type === 'v0_p2wpkh' || type === 'v0_p2wsh' || type === 'v1_p2tr' || type === 'v2_p2mr' || address === p2a(network)) {
     return { scriptPubKey: bech32ToSpk(address, network), type };
   }
   
@@ -1898,6 +1968,15 @@ function p2tr(pubKey: string, network: string): string {
   const words = [version].concat(toWords(pubkeyArray));
   const bech32Address = bech32Encode(hrp, words, 'bech32m');
   return bech32Address;
+}
+
+/** The address of a Pay-to-Merkle-Root output: the bech32m encoding of witness version 2 and the Merkle root */
+export function p2mr(merkleRoot: string, network: string): string {
+  const rootArray = hexStringToUint8Array(merkleRoot);
+  const hrp = ['testnet', 'testnet4', 'signet'].includes(network) ? 'tb' : 'bc';
+  const version = 2;
+  const words = [version].concat(toWords(rootArray));
+  return bech32Encode(hrp, words, 'bech32m');
 }
 
 function p2a(network: string): string {
@@ -2454,7 +2533,10 @@ const opcodes = {
 
 export interface ParsedTaproot {
   keyPath: boolean;
+  // Pay-to-Merkle-Root (BIP 360) witness: no internal key, no key path
+  p2mr?: boolean;
   scriptPath?: {
+    p2mr?: boolean;
     leafVersion: number;
     parity: number;
     script: string;

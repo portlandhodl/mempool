@@ -3,6 +3,7 @@ import { ScriptInfo } from '@app/shared/script.utils';
 import { Vin, Vout } from '@interfaces/electrs.interface';
 import { BECH32_CHARS_LW, BASE58_CHARS, HEX_CHARS } from '@app/shared/regex.utils';
 import { parseTaproot } from './transaction.utils';
+import { parseP2mr, p2mrLeafScriptLabel } from './p2mr.utils';
 
 export type AddressType = 'fee'
   | 'empty'
@@ -17,6 +18,7 @@ export type AddressType = 'fee'
   | 'v0_p2wpkh'
   | 'v0_p2wsh'
   | 'v1_p2tr'
+  | 'v2_p2mr'
   | 'confidential'
   | 'anchor'
   | 'unknown'
@@ -83,6 +85,8 @@ const confidentialb58Regex = RegExp('^[TJ]' + BASE58_CHARS + '{78}$');
 const p2wpkhRegex = RegExp('^q' + BECH32_CHARS_LW + '{38}$');
 const p2wshRegex = RegExp('^q' + BECH32_CHARS_LW + '{58}$');
 const p2trRegex = RegExp('^p' + BECH32_CHARS_LW + '{58}$');
+// Pay-to-Merkle-Root (BIP 360): witness version 2 ('z') with a 32-byte program
+const p2mrRegex = RegExp('^z' + BECH32_CHARS_LW + '{58}$');
 const pubkeyRegex = RegExp('^' + `(04${HEX_CHARS}{128})|(0[23]${HEX_CHARS}{64})$`);
 
 export function detectAddressType(address: string, network: string): AddressType {
@@ -101,6 +105,8 @@ export function detectAddressType(address: string, network: string): AddressType
       return 'v0_p2wsh';
     } else if (p2trRegex.test(suffix)) {
       return 'v1_p2tr';
+    } else if (p2mrRegex.test(suffix)) {
+      return 'v2_p2mr';
     }
   }
 
@@ -136,6 +142,8 @@ export class AddressTypeInfo {
   // flags
   isMultisig?: { m: number, n: number };
   tapscript?: boolean;
+  // Pay-to-Merkle-Root address: `tapscript` is set too, as its script tree is shown like a taproot one
+  p2mr?: boolean;
   simplicity?: boolean;
 
   constructor (network: string, address: string, type?: AddressType, vin?: Vin[], vout?: Vout) {
@@ -158,6 +166,7 @@ export class AddressTypeInfo {
     cloned.scripts = new Map(Array.from(this.scripts, ([key, value]) => [key, value?.clone()]));
     cloned.isMultisig = this.isMultisig;
     cloned.tapscript = this.tapscript;
+    cloned.p2mr = this.p2mr;
     cloned.simplicity = this.simplicity;
     return cloned;
   }
@@ -180,6 +189,25 @@ export class AddressTypeInfo {
             v.inner_simplicityscript = v.witness[1];
             this.processScript(new ScriptInfo('inner_simplicityscript', taprootInfo.scriptPath.simplicityScript, null, v.witness, taprootInfo, vinIds?.[i]));
           }
+        }
+      }
+    // Pay-to-Merkle-Root: every spend reveals one leaf of the script tree
+    } else if (this.type === 'v2_p2mr') {
+      this.p2mr = true;
+      for (let i = 0; i < vin.length; i++) {
+        const v = vin[i];
+        if (!v.taprootInfo?.p2mr) {
+          v.taprootInfo = parseP2mr(v.witness);
+        }
+        const p2mrInfo = v.taprootInfo;
+        if (p2mrInfo.scriptPath && v.inner_witnessscript_asm) {
+          this.tapscript = true;
+          const script = new ScriptInfo('inner_witnessscript', p2mrInfo.scriptPath.script, v.inner_witnessscript_asm, v.witness, p2mrInfo, vinIds?.[i]);
+          const label = p2mrLeafScriptLabel(p2mrInfo.scriptPath.script, p2mrInfo.scriptPath.leafVersion);
+          if (label) {
+            script.template = { type: 'p2mr', label };
+          }
+          this.processScript(script);
         }
       }
     // for single-script types, if we've seen one input we've seen them all
@@ -347,7 +375,7 @@ export function compareAddressInfo(a: AddressTypeInfo, b: AddressTypeInfo): Addr
   if (a.type !== b.type) {
     return { status: 'incomparable' };
   }
-  if (!['p2pkh', 'p2sh', 'p2sh-p2wpkh', 'p2sh-p2wsh', 'v0_p2wpkh', 'v0_p2wsh', 'v1_p2tr'].includes(a.type)) {
+  if (!['p2pkh', 'p2sh', 'p2sh-p2wpkh', 'p2sh-p2wsh', 'v0_p2wpkh', 'v0_p2wsh', 'v1_p2tr', 'v2_p2mr'].includes(a.type)) {
     return { status: 'incomparable' };
   }
   const isBase58 = a.type === 'p2pkh' || a.type === 'p2sh';

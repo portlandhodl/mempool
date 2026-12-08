@@ -335,6 +335,11 @@ export class ApiService {
     return this.httpClient.get<TransactionStripped>(this.apiBaseUrl + this.apiBasePath + '/api/v1/block/' + hash + '/tx/' + txid + '/summary');
   }
 
+  /** The state of the Pay-to-Merkle-Root Tripwire, if the node of the backend supports it */
+  getP2mrTripwire$(): Observable<{ supported: boolean, active?: boolean, scriptPubKey?: string, address?: string, tripped?: boolean, height?: number }> {
+    return this.httpClient.get<any>(this.apiBaseUrl + this.apiBasePath + '/api/v1/p2mr/tripwire');
+  }
+
   getDifficultyAdjustments$(interval: string | undefined): Observable<any> {
     return this.httpClient.get<any[]>(
         this.apiBaseUrl + this.apiBasePath + `/api/v1/mining/difficulty-adjustments` +
