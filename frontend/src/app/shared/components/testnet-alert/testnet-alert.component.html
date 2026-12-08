@@ -2,6 +2,27 @@
   <div class="alert alert-danger mb-0 text-center">
     <div class="message-container">
       <span i18n="warning-testnet">This is a test network. Coins have no value.</span>
+      @if (rules$ | async; as chain) {
+        <span class="chain-rules">
+          <ng-container i18n="testnet-alert.enabled-rules">Enabled rules:</ng-container>
+          @for (rule of chain.rules; track rule.name; let last = $last) {
+            {{ rule.name }}@if (rule.height > 1) { <span class="rule-height">from block {{ rule.height }}</span>}@if (!last) { &middot; }
+          }
+        </span>
+        @if (chain.p2mr) {
+          <span class="chain-rules">
+            <ng-container i18n="testnet-alert.p2mr-rules">P2MR leaves: PQC 0xc2 (SHRINCS, SHRINCS + P-521) &middot; ECC 0xc4 (P-521)</ng-container>
+            @if (chain.tripwire) {
+              &middot; <a [routerLink]="['/address/' | relativeUrl, chain.tripwire.address]">Tripwire</a>
+              @if (chain.tripwire.tripped) {
+                <ng-container i18n="testnet-alert.tripwire-tripped">tripped: the ECC leaf is disabled</ng-container>
+              } @else {
+                <ng-container i18n="testnet-alert.tripwire-armed">armed</ng-container>
+              }
+            }
+          </span>
+        }
+      }
       @if (stateService.network === 'testnet') {
         <span i18n="testnet3-deprecated">Testnet3 is deprecated, and will soon be replaced by <a href="/testnet4">Testnet4</a></span>
       }

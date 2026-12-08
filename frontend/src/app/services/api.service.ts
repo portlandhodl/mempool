@@ -335,6 +335,11 @@ export class ApiService {
     return this.httpClient.get<TransactionStripped>(this.apiBaseUrl + this.apiBasePath + '/api/v1/block/' + hash + '/tx/' + txid + '/summary');
   }
 
+  /** The consensus rules the backend's node enforces: active deployments, signet challenge, and P2MR if it has it */
+  getChainRules$(): Observable<{ chain: string, signetChallenge: string | null, deployments: { name: string, type: string, height: number | null }[], p2mr: { tripwire: { address: string, tripped: boolean, height: number | null } | null } | null }> {
+    return this.httpClient.get<any>(this.apiBaseUrl + this.apiBasePath + '/api/v1/chain/rules');
+  }
+
   /** The state of the Pay-to-Merkle-Root Tripwire, if the node of the backend supports it */
   getP2mrTripwire$(): Observable<{ supported: boolean, active?: boolean, scriptPubKey?: string, address?: string, tripped?: boolean, height?: number }> {
     return this.httpClient.get<any>(this.apiBaseUrl + this.apiBasePath + '/api/v1/p2mr/tripwire');

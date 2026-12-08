@@ -31,3 +31,12 @@ span {
   position: relative;
   top: -2px;
 }
+.chain-rules {
+  font-size: 0.85em;
+  opacity: 0.9;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

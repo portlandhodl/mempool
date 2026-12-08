@@ -40,6 +40,7 @@ class BitcoinRoutes {
       .get(config.MEMPOOL.API_URL_PREFIX + 'fees/mempool-blocks', this.getMempoolBlocks)
       .get(config.MEMPOOL.API_URL_PREFIX + 'backend-info', this.getBackendInfo)
       .get(config.MEMPOOL.API_URL_PREFIX + 'p2mr/tripwire', this.$getP2mrTripwire)
+      .get(config.MEMPOOL.API_URL_PREFIX + 'chain/rules', this.$getChainRules)
       .get(config.MEMPOOL.API_URL_PREFIX + 'init-data', this.getInitData)
       .get(config.MEMPOOL.API_URL_PREFIX + 'validate-address/:address', this.validateAddress)
       .get(config.MEMPOOL.API_URL_PREFIX + 'tx/:txId/rbf', this.getRbfHistory)
@@ -1064,6 +1065,40 @@ class BitcoinRoutes {
       } else {
         handleError(req, res, 500, 'Failed to get P2MR Tripwire info');
       }
+    }
+  }
+
+  /**
+   * The consensus rules the node enforces at its tip: its active deployments (getdeploymentinfo), its signet challenge,
+   * and, for a node with Pay-to-Merkle-Root, the P2MR rules and the state of the Tripwire.
+   */
+  private async $getChainRules(req: Request, res: Response) {
+    try {
+      const [blockchainInfo, deploymentInfo] = await Promise.all([
+        bitcoinClient.getBlockchainInfo(),
+        bitcoinClient.getDeploymentInfo(),
+      ]);
+      const deployments = Object.entries(deploymentInfo?.deployments || {})
+        .filter(([, d]: [string, any]) => d.active)
+        .map(([name, d]: [string, any]) => ({ name, type: d.type, height: d.height ?? d.bip9?.since ?? null }));
+      let p2mr: any = null;
+      if (deployments.some(d => d.name === 'p2mr')) {
+        try {
+          const tripwire = await bitcoinClient.getP2mrTripwireInfo();
+          p2mr = { tripwire: { address: tripwire.address, tripped: tripwire.tripped, height: tripwire.height ?? null } };
+        } catch (e) {
+          p2mr = { tripwire: null };
+        }
+      }
+      res.setHeader('Expires', new Date(Date.now() + 1000 * 30).toUTCString());
+      res.json({
+        chain: blockchainInfo.chain,
+        signetChallenge: blockchainInfo.signet_challenge || null,
+        deployments,
+        p2mr,
+      });
+    } catch (e) {
+      handleError(req, res, 500, 'Failed to get the chain rules');
     }
   }
 
